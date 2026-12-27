@@ -1,88 +1,65 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ms">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>my_Pdf</title>
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b4fbf">
+<title>my_Pdf</title>
+<link rel="stylesheet" href="./styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-brand">
-      <span class="brand-badge" aria-hidden="true">PDF</span>
-      <span class="brand-title">my_Pdf</span>
+<svg hidden>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+</svg>
+
+<main id="home" class="wrap">
+  <header>
+    <div class="top">
+      <strong>my_Pdf</strong>
+      <button id="theme" class="btn" type="button">Tukar tema</button>
     </div>
-    <div class="topbar-actions">
-      <button id="btnOpenLocal" class="btn btn-primary" type="button">Buka PDF</button>
-      <button id="btnTheme" class="btn btn-ghost" type="button" aria-label="Tukar tema gelap atau terang">Gelap</button>
-    </div>
-    <input id="fileInputLocal" type="file" accept="application/pdf,.pdf" hidden />
+    <time id="clock">--:--</time>
+    <p id="date"></p>
+    <input id="search" type="search" placeholder="Cari folder, fail atau sejarah" aria-label="Carian">
   </header>
 
-  <main class="main-layout">
-    <aside class="sidebar" aria-label="Google Drive dan fail terkini">
-      <section class="drive-section" aria-label="Folder dan fail Google Drive">
-        <div class="sidebar-header">
-          <h2 id="driveTitle">Google Drive</h2>
-          <div class="header-actions">
-            <button id="btnDriveRoot" class="btn btn-small btn-ghost" type="button" title="Kembali ke folder utama">Utama</button>
-            <button id="btnDriveRefresh" class="btn btn-small btn-ghost" type="button" title="Muat semula senarai">Muat Semula</button>
-          </div>
-        </div>
-        <div class="drive-search-row">
-          <input id="driveSearchInput" class="search-input" type="search" placeholder="Cari folder atau PDF..." aria-label="Cari folder atau PDF" />
-        </div>
-        <div id="driveList" class="drive-list">
-          <p class="empty-msg">Memuatkan senarai Drive...</p>
-        </div>
-      </section>
+  <p id="statusMsg" class="status" hidden></p>
 
-      <section class="recents-section" aria-label="Fail terkini">
-        <div class="sidebar-header">
-          <h2>Fail Terkini</h2>
-          <button id="btnClearRecents" class="btn btn-small btn-ghost" type="button">Kosongkan</button>
-        </div>
-        <div id="recentList" class="recent-list">
-          <p class="empty-msg">Belum ada PDF dibuka.</p>
-        </div>
-      </section>
-    </aside>
-
-    <section class="viewer-panel" aria-label="Pembaca PDF">
-      <div id="viewerToolbar" class="viewer-toolbar">
-        <div class="toolbar-group">
-          <button id="btnPrevPage" class="btn btn-icon" type="button" aria-label="Halaman sebelumnya">‹</button>
-          <span id="pageInfo" class="page-info">0 / 0</span>
-          <button id="btnNextPage" class="btn btn-icon" type="button" aria-label="Halaman seterusnya">›</button>
-        </div>
-
-        <div class="toolbar-group">
-          <button id="btnZoomOut" class="btn btn-icon" type="button" aria-label="Kurangkan zoom">−</button>
-          <span id="zoomInfo" class="zoom-info">100%</span>
-          <button id="btnZoomIn" class="btn btn-icon" type="button" aria-label="Besarkan zoom">+</button>
-          <button id="btnFitWidth" class="btn btn-small btn-ghost" type="button">Ikut Lebar</button>
-        </div>
+  <div class="cols">
+    <section>
+      <div class="sec-head">
+        <h2 id="folderHeading">Folder Utama</h2>
+        <button id="folderBack" class="btn" type="button" hidden>Naik folder</button>
       </div>
-
-      <div id="statusBanner" class="status-banner hidden" role="status">
-        <span id="statusText"></span>
-        <button id="btnRetry" class="btn btn-small btn-mint hidden" type="button">Cuba Semula</button>
-      </div>
-
-      <div id="canvasStage" class="canvas-stage">
-        <div id="placeholderState" class="placeholder-state">
-          <p class="placeholder-title">Tiada fail PDF dipilih</p>
-          <p class="placeholder-sub">Pilih fail PDF di panel <strong>Google Drive</strong> atau tekan <strong>Buka PDF</strong>.</p>
-        </div>
-        <canvas id="pdfCanvas" class="hidden"></canvas>
-      </div>
+      <ul id="folders" class="list"></ul>
     </section>
-  </main>
+    <section>
+      <div class="sec-head">
+        <h2>Sejarah</h2>
+        <button id="clearHistory" class="btn" type="button">Kosongkan</button>
+      </div>
+      <ul id="history" class="list"></ul>
+    </section>
+  </div>
+</main>
 
-  <script src="./config.js"></script>
-  <script src="./db.js"></script>
-  <script src="./viewer.js"></script>
-  <script src="./app.js"></script>
+<div id="reader" hidden>
+  <nav class="bar">
+    <button id="back" class="btn" type="button">Kembali</button>
+    <h2 id="title"></h2>
+    <button class="btn icon" data-act="down" type="button" aria-label="Muat turun"><svg><use href="#i-down"/></svg></button>
+    <button class="btn icon" data-act="pen" type="button" aria-label="Pensel" aria-pressed="false"><svg><use href="#i-pen"/></svg></button>
+    <button class="btn icon danger" data-act="del" type="button" aria-label="Buang catatan"><svg><use href="#i-del"/></svg></button>
+  </nav>
+  <div id="pages"></div>
+</div>
+
+<script src="./config.js"></script>
+<script src="./db.js"></script>
+<script src="./viewer.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>
