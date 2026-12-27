@@ -21,14 +21,32 @@
   </header>
 
   <main class="main-layout">
-    <aside class="sidebar" aria-label="Fail terkini">
-      <div class="sidebar-header">
-        <h2>Fail Terkini</h2>
-        <button id="btnClearRecents" class="btn btn-small btn-ghost" type="button">Kosongkan</button>
-      </div>
-      <div id="recentList" class="recent-list">
-        <p class="empty-msg">Belum ada PDF dibuka.</p>
-      </div>
+    <aside class="sidebar" aria-label="Google Drive dan fail terkini">
+      <section class="drive-section" aria-label="Folder dan fail Google Drive">
+        <div class="sidebar-header">
+          <h2 id="driveTitle">Google Drive</h2>
+          <div class="header-actions">
+            <button id="btnDriveRoot" class="btn btn-small btn-ghost" type="button" title="Kembali ke folder utama">Utama</button>
+            <button id="btnDriveRefresh" class="btn btn-small btn-ghost" type="button" title="Muat semula senarai">Muat Semula</button>
+          </div>
+        </div>
+        <div class="drive-search-row">
+          <input id="driveSearchInput" class="search-input" type="search" placeholder="Cari folder atau PDF..." aria-label="Cari folder atau PDF" />
+        </div>
+        <div id="driveList" class="drive-list">
+          <p class="empty-msg">Memuatkan senarai Drive...</p>
+        </div>
+      </section>
+
+      <section class="recents-section" aria-label="Fail terkini">
+        <div class="sidebar-header">
+          <h2>Fail Terkini</h2>
+          <button id="btnClearRecents" class="btn btn-small btn-ghost" type="button">Kosongkan</button>
+        </div>
+        <div id="recentList" class="recent-list">
+          <p class="empty-msg">Belum ada PDF dibuka.</p>
+        </div>
+      </section>
     </aside>
 
     <section class="viewer-panel" aria-label="Pembaca PDF">
@@ -55,7 +73,7 @@
       <div id="canvasStage" class="canvas-stage">
         <div id="placeholderState" class="placeholder-state">
           <p class="placeholder-title">Tiada fail PDF dipilih</p>
-          <p class="placeholder-sub">Tekan <strong>Buka PDF</strong> untuk memilih fail dari peranti anda.</p>
+          <p class="placeholder-sub">Pilih fail PDF di panel <strong>Google Drive</strong> atau tekan <strong>Buka PDF</strong>.</p>
         </div>
         <canvas id="pdfCanvas" class="hidden"></canvas>
       </div>
