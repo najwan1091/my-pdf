@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>my_Pdf</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-badge" aria-hidden="true">PDF</span>
+      <span class="brand-title">my_Pdf</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnOpenLocal" class="btn btn-primary" type="button">Buka PDF</button>
+      <button id="btnTheme" class="btn btn-ghost" type="button" aria-label="Tukar tema gelap atau terang">Gelap</button>
+    </div>
+    <input id="fileInputLocal" type="file" accept="application/pdf,.pdf" hidden />
+  </header>
+
+  <main class="main-layout">
+    <aside class="sidebar" aria-label="Fail terkini">
+      <div class="sidebar-header">
+        <h2>Fail Terkini</h2>
+        <button id="btnClearRecents" class="btn btn-small btn-ghost" type="button">Kosongkan</button>
+      </div>
+      <div id="recentList" class="recent-list">
+        <p class="empty-msg">Belum ada PDF dibuka.</p>
+      </div>
+    </aside>
+
+    <section class="viewer-panel" aria-label="Pembaca PDF">
+      <div id="viewerToolbar" class="viewer-toolbar">
+        <div class="toolbar-group">
+          <button id="btnPrevPage" class="btn btn-icon" type="button" aria-label="Halaman sebelumnya">‹</button>
+          <span id="pageInfo" class="page-info">0 / 0</span>
+          <button id="btnNextPage" class="btn btn-icon" type="button" aria-label="Halaman seterusnya">›</button>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="btnZoomOut" class="btn btn-icon" type="button" aria-label="Kurangkan zoom">−</button>
+          <span id="zoomInfo" class="zoom-info">100%</span>
+          <button id="btnZoomIn" class="btn btn-icon" type="button" aria-label="Besarkan zoom">+</button>
+          <button id="btnFitWidth" class="btn btn-small btn-ghost" type="button">Ikut Lebar</button>
+        </div>
+      </div>
+
+      <div id="statusBanner" class="status-banner hidden" role="status">
+        <span id="statusText"></span>
+        <button id="btnRetry" class="btn btn-small btn-mint hidden" type="button">Cuba Semula</button>
+      </div>
+
+      <div id="canvasStage" class="canvas-stage">
+        <div id="placeholderState" class="placeholder-state">
+          <p class="placeholder-title">Tiada fail PDF dipilih</p>
+          <p class="placeholder-sub">Tekan <strong>Buka PDF</strong> untuk memilih fail dari peranti anda.</p>
+        </div>
+        <canvas id="pdfCanvas" class="hidden"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="./config.js"></script>
+  <script src="./db.js"></script>
+  <script src="./viewer.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
