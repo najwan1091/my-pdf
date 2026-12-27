@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b4fbf">
 <title>my_Pdf</title>
+<link rel="manifest" href="./manifest.json">
 <link rel="stylesheet" href="./styles.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
 <svg hidden>
@@ -15,48 +15,44 @@
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
 </svg>
 
+<p id="status" class="status" role="status" hidden></p>
+<input id="search" type="hidden">
+
 <main id="home" class="wrap">
-  <header>
-    <div class="top">
-      <strong>my_Pdf</strong>
-      <button id="theme" class="btn" type="button">Tukar tema</button>
-    </div>
+  <header class="hero">
+    <div class="top"><strong>my_Pdf</strong><button id="theme" class="btn">Tema</button></div>
     <time id="clock">--:--</time>
     <p id="date"></p>
-    <input id="search" type="search" placeholder="Cari folder, fail atau sejarah" aria-label="Carian">
   </header>
-
-  <p id="statusMsg" class="status" hidden></p>
-
-  <div class="cols">
-    <section>
-      <div class="sec-head">
-        <h2 id="folderHeading">Folder Utama</h2>
-        <button id="folderBack" class="btn" type="button" hidden>Naik folder</button>
-      </div>
-      <ul id="folders" class="list"></ul>
-    </section>
-    <section>
-      <div class="sec-head">
-        <h2>Sejarah</h2>
-        <button id="clearHistory" class="btn" type="button">Kosongkan</button>
-      </div>
-      <ul id="history" class="list"></ul>
-    </section>
-  </div>
+  <section>
+    <div class="sec-head">
+      <h2>Folder Utama</h2>
+      <button id="up" class="btn" hidden>Kembali</button>
+      <button id="reload" class="btn">Muat semula</button>
+    </div>
+    <ul id="folders" class="list"></ul>
+  </section>
+  <section>
+    <div class="sec-head">
+      <h2>Sejarah</h2>
+      <button id="clear" class="btn">Kosongkan</button>
+    </div>
+    <ul id="history" class="list"></ul>
+  </section>
 </main>
 
 <div id="reader" hidden>
   <nav class="bar">
-    <button id="back" class="btn" type="button">Kembali</button>
+    <button id="back" class="btn">Kembali</button>
     <h2 id="title"></h2>
-    <button class="btn icon" data-act="down" type="button" aria-label="Muat turun"><svg><use href="#i-down"/></svg></button>
-    <button class="btn icon" data-act="pen" type="button" aria-label="Pensel" aria-pressed="false"><svg><use href="#i-pen"/></svg></button>
-    <button class="btn icon danger" data-act="del" type="button" aria-label="Buang catatan"><svg><use href="#i-del"/></svg></button>
+    <button class="btn icon" data-act="down" aria-label="Muat turun"><svg><use href="#i-down"/></svg></button>
+    <button class="btn icon" data-act="pen" aria-label="Pensel" aria-pressed="false"><svg><use href="#i-pen"/></svg></button>
+    <button class="btn icon danger" data-act="del" aria-label="Buang catatan"><svg><use href="#i-del"/></svg></button>
   </nav>
   <div id="pages"></div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="./config.js"></script>
 <script src="./db.js"></script>
 <script src="./viewer.js"></script>
