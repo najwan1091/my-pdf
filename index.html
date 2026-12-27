@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b4fbf">
 <title>my_Pdf</title>
 <link rel="manifest" href="./manifest.json">
-<link rel="stylesheet" href="./styles.css?v=2">
+<link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <svg hidden>
@@ -16,29 +16,23 @@
 </svg>
 
 <p id="status" class="status" role="status" hidden></p>
-<input id="search" type="hidden">
-
 <main id="home" class="wrap">
-  <header class="hero">
-    <div class="top"><strong>my_Pdf</strong><button id="theme" class="btn">Tema</button></div>
+  <header>
+    <div class="top"><strong>my_Pdf</strong><button id="theme" class="btn">Tukar tema</button></div>
     <time id="clock">--:--</time>
     <p id="date"></p>
+    <input id="search" type="search" placeholder="Cari folder, fail atau sejarah" aria-label="Carian">
   </header>
-  <section>
-    <div class="sec-head">
-      <h2>Folder Utama</h2>
-      <button id="up" class="btn" hidden>Kembali</button>
-      <button id="reload" class="btn">Muat semula</button>
-    </div>
-    <ul id="folders" class="list"></ul>
-  </section>
-  <section>
-    <div class="sec-head">
-      <h2>Sejarah</h2>
-      <button id="clear" class="btn">Kosongkan</button>
-    </div>
-    <ul id="history" class="list"></ul>
-  </section>
+  <div class="cols">
+    <section>
+      <div class="sec-head"><h2>Folder Utama</h2><button id="up" class="btn" hidden>Kembali</button><button id="reload" class="btn">Muat semula</button></div>
+      <ul id="folders" class="list"></ul>
+    </section>
+    <section>
+      <div class="sec-head"><h2>Sejarah</h2><button id="clear" class="btn">Kosongkan</button></div>
+      <ul id="history" class="list"></ul>
+    </section>
+  </div>
 </main>
 
 <div id="reader" hidden>
@@ -52,19 +46,10 @@
   <div id="pages"></div>
 </div>
 
-<script>
-function ralat(m) {
-  const s = document.getElementById('status');
-  s.textContent = 'Ralat: ' + m;
-  s.hidden = false;
-}
-addEventListener('error', e => ralat(e.message || 'Fail gagal dimuatkan: ' + (e.target.src || e.target.href)), true);
-addEventListener('unhandledrejection', e => ralat(e.reason));
-</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="./config.js?v=2"></script>
-<script src="./db.js?v=2"></script>
-<script src="./viewer.js?v=2"></script>
-<script src="./app.js?v=2"></script>
+<script src="./config.js"></script>
+<script src="./db.js"></script>
+<script src="./viewer.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>
