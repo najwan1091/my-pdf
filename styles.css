@@ -1,0 +1,353 @@
+:root {
+  --bg: #f2f8fb;
+  --surface: #ffffff;
+  --surface-alt: #e6f4f1;
+  --text: #0f2942;
+  --muted: #4b6b82;
+  --blue: #0b63ce;
+  --blue-dark: #084a9c;
+  --mint: #12947f;
+  --mint-soft: #d9f5ef;
+  --border: #c9dfea;
+  --danger-bg: #fdecec;
+  --danger-text: #9b1c1c;
+  --tap-min: 44px;
+}
+
+body.dark {
+  --bg: #0b1622;
+  --surface: #122334;
+  --surface-alt: #163042;
+  --text: #e8f3fa;
+  --muted: #9ab7cb;
+  --blue: #3b8ef3;
+  --blue-dark: #256ec7;
+  --mint: #2dd4b8;
+  --mint-soft: #123836;
+  --border: #23415c;
+  --danger-bg: #3b161b;
+  --danger-text: #fca5a5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--mint);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--blue), var(--mint));
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.brand-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--mint);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--blue-dark);
+}
+
+.btn-mint {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: #06211d;
+}
+
+.btn-ghost {
+  background: var(--surface-alt);
+}
+
+.btn-small {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+
+.btn-icon {
+  min-width: var(--tap-min);
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+.main-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 62px);
+}
+
+.sidebar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sidebar-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--blue);
+}
+
+body.dark .sidebar-header h2 {
+  color: var(--mint);
+}
+
+.recent-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px 6px 4px 10px;
+  flex: 0 0 auto;
+  max-width: 240px;
+}
+
+.recent-item.active {
+  border-color: var(--blue);
+  background: var(--mint-soft);
+}
+
+.recent-open {
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  min-height: var(--tap-min);
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-remove {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recent-remove:hover {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.viewer-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-info, .zoom-info {
+  min-width: 64px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.status-banner.info {
+  background: var(--mint-soft);
+  color: var(--text);
+}
+
+.canvas-stage {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12px;
+}
+
+.placeholder-state {
+  margin: auto;
+  text-align: center;
+  padding: 24px 16px;
+  max-width: 340px;
+}
+
+.placeholder-title {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.placeholder-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+#pdfCanvas {
+  display: block;
+  max-width: none;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  border-radius: 4px;
+}
+
+.empty-msg {
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (min-width: 768px) {
+  .main-layout {
+    flex-direction: row;
+  }
+
+  .sidebar {
+    width: 260px;
+    border-bottom: none;
+    border-right: 1px solid var(--border);
+  }
+
+  .recent-list {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+
+  .recent-item {
+    max-width: 100%;
+  }
+
+  .recent-open {
+    flex: 1;
+  }
+}
