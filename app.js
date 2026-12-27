@@ -1,373 +1,154 @@
-(() => {
-  const PASS = 'najwan1091';
-  const $ = (s) => document.querySelector(s);
+const $ = s => document.querySelector(s);
+const cache = {}, path = [];
+let folders = [], history_ = [], current = null;
 
-  const state = {
-    folderStack: [], // [{ id: '', name: 'Folder Utama' }]
-    folders: [],
-    files: [],
-    history: [],
-    currentFile: null, // { id, name, buffer }
-    folderCache: new Map()
-  };
+const say = t => { $('#status').textContent = t; $('#status').hidden = !t; };
+const guard = fn => async (...a) => {
+  try { await fn(...a); } catch (e) { console.error(e); say('Ralat: ' + e.message); }
+};
 
-  function getScriptUrl() {
-    if (typeof URL_APPS_SCRIPT === 'string' && URL_APPS_SCRIPT.trim()) {
-      return URL_APPS_SCRIPT.trim();
-    }
-    if (window.MY_PDF_CONFIG && window.MY_PDF_CONFIG.APPS_SCRIPT_URL) {
-      return String(window.MY_PDF_CONFIG.APPS_SCRIPT_URL).trim();
-    }
-    return '';
+function tick() {
+  const n = new Date();
+  $('#clock').textContent = n.toLocaleTimeString('ms-MY', {hour: '2-digit', minute: '2-digit', hour12: false});
+  $('#date').textContent = n.toLocaleDateString('ms-MY', {weekday: 'long', day: 'numeric', month: 'long'});
+}
+
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
+};
+
+async function api(aksi, id) {
+  const pass = store.get('pass') || prompt('Kata laluan my_Pdf:');
+  if (!pass) throw new Error('Kata laluan diperlukan. Tekan Muat semula.');
+  const res = await fetch(CONFIG.URL_APPS_SCRIPT, {method: 'POST', body: JSON.stringify({aksi, id, pass})});
+  const out = await res.json().catch(() => { throw new Error('Apps Script tidak memulangkan data. Semak deployment.'); });
+  if (!out.ok) {
+    if (out.ralat === 'PASS') { store.set('pass', ''); throw new Error('Kata laluan salah. Tekan Muat semula.'); }
+    throw new Error(out.ralat);
   }
+  store.set('pass', pass);
+  return out;
+}
 
-  function setStatus(text = '') {
-    const el = $('#statusMsg');
-    if (!text) {
-      el.hidden = true;
-      el.textContent = '';
-      return;
-    }
-    el.hidden = false;
-    el.textContent = text;
+const load = guard(async fresh => {
+  const id = path.at(-1) || '';
+  $('#up').hidden = !path.length;
+  if (fresh || !cache[id]) {
+    say('Memuatkan folder…');
+    folders = []; draw();
+    cache[id] = (await api('senarai', id)).items;
   }
+  if (id !== (path.at(-1) || '')) return;
+  folders = cache[id];
+  say(''); draw();
+});
 
-  // Jam & tarikh
-  function tick() {
-    const n = new Date();
-    $('#clock').textContent = n.toLocaleTimeString('ms-MY', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    });
-    $('#date').textContent = n.toLocaleDateString('ms-MY', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long'
-    });
-  }
-  tick();
-  setInterval(tick, 1000);
+async function record(f) {
+  let r = await DB.get(f.id);
+  if (r) return r;
+  say('Memuat turun ' + f.name + '…');
+  const {data} = await api('fail', f.id);
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  r = {id: f.id, name: f.name, blob: new Blob([bytes], {type: 'application/pdf'}), ink: {}, opened: Date.now()};
+  await DB.put(r);
+  say('');
+  return r;
+}
 
-  // Tema terang / gelap
-  function applySavedTheme() {
-    try {
-      const saved = localStorage.getItem('theme');
-      if (saved) document.documentElement.dataset.theme = saved;
-    } catch (_) {}
-  }
+async function refresh() {
+  history_ = (await DB.all()).sort((a, b) => b.opened - a.opened);
+  draw();
+}
 
-  $('#theme').onclick = () => {
-    const r = document.documentElement;
-    const dark = r.dataset.theme
-      ? r.dataset.theme === 'dark'
-      : matchMedia('(prefers-color-scheme: dark)').matches;
-    r.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('theme', r.dataset.theme); } catch (_) {}
-  };
+function setPen(on) {
+  $('[data-act=pen]').setAttribute('aria-pressed', on);
+  Viewer.pen(on);
+}
 
-  function iconBtn(id, label, act, cls = '') {
-    return `<button class="btn icon ${cls}" type="button" data-act="${act}" aria-label="${label}"><svg><use href="#i-${id}"/></svg></button>`;
-  }
+const openFile = guard(async (f, pen) => {
+  current = await record(f);
+  current.opened = Date.now();
+  await DB.put(current);
+  $('#title').textContent = current.name;
+  $('#home').hidden = true;
+  $('#reader').hidden = false;
+  scrollTo(0, 0);
+  say('');
+  setPen(!!pen);
+  await Viewer.show(current);
+});
 
-  function base64ToArrayBuffer(b64) {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return bytes.buffer;
-  }
+const download = guard(async f => {
+  const r = await record(f);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(r.blob);
+  a.download = r.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  await refresh();
+});
 
-  function triggerDownload(name, buffer) {
-    if (!buffer) return;
-    const blob = new Blob([buffer], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name.toLowerCase().endsWith('.pdf') ? name : `${name}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  }
+const remove = guard(async f => {
+  if (!confirm('Buang salinan luar talian dan catatan "' + f.name + '"? Fail di Drive tidak dipadam.')) return;
+  await DB.del(f.id);
+  await refresh();
+});
 
-  function currentFolderMeta() {
-    return state.folderStack[state.folderStack.length - 1] || { id: '', name: 'Folder Utama' };
-  }
+const icon = (i, label, act) =>
+  `<button class="btn icon${act === 'del' ? ' danger' : ''}" data-act="${act}" aria-label="${label}"><svg><use href="#i-${i}"/></svg></button>`;
 
-  async function fetchDriveFolder(folderId = '', force = false) {
-    const baseUrl = getScriptUrl();
-    if (!baseUrl) {
-      setStatus('URL Apps Script belum ditetapkan dalam config.js.');
-      return;
-    }
+function render(sel, items) {
+  $(sel).replaceChildren(...items.map(f => {
+    const li = document.createElement('li');
+    li.className = f.folder ? 'folder' : 'file';
+    li.innerHTML = '<button class="open"></button>' +
+      (f.folder ? '' : icon('down', 'Muat turun', 'down') + icon('pen', 'Pensel', 'pen') + icon('del', 'Buang', 'del'));
+    li.querySelector('.open').textContent = f.name;
+    li.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'down') download(f);
+      else if (act === 'del') remove(f);
+      else if (f.folder) { path.push(f.id); load(); }
+      else openFile(f, act === 'pen');
+    };
+    return li;
+  }));
+  if (!items.length) $(sel).innerHTML = '<li class="empty">Tiada fail.</li>';
+}
 
-    const key = folderId || 'ROOT';
-    if (!force && state.folderCache.has(key)) {
-      const cached = state.folderCache.get(key);
-      state.folders = cached.folders;
-      state.files = cached.files;
-      drawLists();
-      return;
-    }
+function draw() {
+  render('#folders', folders);
+  render('#history', history_);
+}
 
-    setStatus('Memuatkan folder Google Drive...');
-    try {
-      const params = new URLSearchParams({ aksi: 'senarai', pass: PASS });
-      if (folderId) params.set('folderId', folderId);
-
-      const res = await fetch(`${baseUrl}?${params.toString()}`);
-      const json = await res.json();
-      if (!json.ok) throw new Error(json.error || 'Gagal membaca folder Drive.');
-
-      const folders = (json.folders || []).map((f) => ({
-        id: f.id,
-        name: f.nama,
-        folder: true
-      }));
-      const files = (json.files || []).map((pdf) => ({
-        id: pdf.id,
-        name: pdf.nama,
-        folder: false
-      }));
-
-      state.folderCache.set(key, { folders, files });
-      state.folders = folders;
-      state.files = files;
-      setStatus('');
-      drawLists();
-    } catch (err) {
-      setStatus(err && err.message ? err.message : 'Gagal menyambung ke Google Drive.');
-      drawLists();
-    }
-  }
-
-  async function loadHistory() {
-    try {
-      state.history = await MyPdfDB.getAllRecents();
-    } catch (_) {
-      state.history = [];
-    }
-    drawLists();
-  }
-
-  function renderFolderList(items) {
-    const ul = $('#folders');
-    const cur = currentFolderMeta();
-    $('#folderHeading').textContent = cur.name || 'Folder Utama';
-    $('#folderBack').hidden = state.folderStack.length <= 1;
-
-    if (!items.length) {
-      ul.innerHTML = '<li class="empty">Tiada padanan.</li>';
-      return;
-    }
-
-    ul.replaceChildren(...items.map((item) => {
-      const li = document.createElement('li');
-      li.className = item.folder ? 'folder' : 'file';
-      li.innerHTML =
-        '<button class="open" type="button"></button>' +
-        (item.folder ? '' : iconBtn('down', 'Muat turun', 'down') + iconBtn('pen', 'Pensel', 'pen'));
-      li.querySelector('.open').textContent = item.name;
-
-      li.onclick = async (e) => {
-        const btn = e.target.closest('button');
-        if (!btn) return;
-        const act = btn.dataset.act;
-
-        if (btn.classList.contains('open')) {
-          if (item.folder) {
-            state.folderStack.push({ id: item.id, name: item.name });
-            await fetchDriveFolder(item.id);
-          } else {
-            await openDriveFile(item, false);
-          }
-        } else if (act === 'down') {
-          const buffer = await ensureFileBuffer(item);
-          if (buffer) triggerDownload(item.name, buffer);
-        } else if (act === 'pen') {
-          await openDriveFile(item, true);
-        }
-      };
-
-      return li;
-    }));
-  }
-
-  function renderHistoryList(items) {
-    const ul = $('#history');
-    if (!items.length) {
-      ul.innerHTML = '<li class="empty">Tiada sejarah.</li>';
-      return;
-    }
-
-    ul.replaceChildren(...items.map((item) => {
-      const li = document.createElement('li');
-      li.className = 'file';
-      li.innerHTML =
-        '<button class="open" type="button"></button>' +
-        iconBtn('down', 'Muat turun', 'down') +
-        iconBtn('pen', 'Pensel', 'pen') +
-        iconBtn('del', 'Buang', 'del', 'danger');
-      li.querySelector('.open').textContent = item.name;
-
-      li.onclick = async (e) => {
-        const btn = e.target.closest('button');
-        if (!btn) return;
-        const act = btn.dataset.act;
-
-        if (btn.classList.contains('open')) {
-          await openHistoryFile(item, false);
-        } else if (act === 'down') {
-          const stored = await MyPdfDB.getPdfFile(item.id);
-          if (stored && stored.data) triggerDownload(item.name, stored.data);
-        } else if (act === 'pen') {
-          await openHistoryFile(item, true);
-        } else if (act === 'del') {
-          await MyPdfDB.removeRecent(item.id);
-          await loadHistory();
-        }
-      };
-
-      return li;
-    }));
-  }
-
-  function drawLists() {
-    const q = $('#search').value.trim().toLowerCase();
-    const combinedFolders = [...state.folders, ...state.files].filter((f) =>
-      f.name.toLowerCase().includes(q)
-    );
-    const filteredHistory = state.history.filter((h) =>
-      h.name.toLowerCase().includes(q)
-    );
-
-    renderFolderList(combinedFolders);
-    renderHistoryList(filteredHistory);
-  }
-
-  async function ensureFileBuffer(fileMeta) {
-    const localId = `drive_${fileMeta.id}`;
-    const cached = await MyPdfDB.getPdfFile(localId).catch(() => null);
-    if (cached && cached.data) return cached.data;
-
-    const baseUrl = getScriptUrl();
-    if (!baseUrl) {
-      setStatus('URL Apps Script tidak ditemui.');
-      return null;
-    }
-
-    setStatus(`Memuat turun ${fileMeta.name}...`);
-    try {
-      const params = new URLSearchParams({
-        aksi: 'fail',
-        pass: PASS,
-        fileId: fileMeta.id
-      });
-      const res = await fetch(`${baseUrl}?${params.toString()}`);
-      const json = await res.json();
-      if (!json.ok || !json.base64) {
-        throw new Error(json.error || 'Gagal memuat turun fail PDF.');
-      }
-      const buffer = base64ToArrayBuffer(json.base64);
-      await MyPdfDB.savePdfFile(localId, json.nama || fileMeta.name, buffer);
-      setStatus('');
-      return buffer;
-    } catch (err) {
-      setStatus(err && err.message ? err.message : 'Gagal memuat turun fail PDF.');
-      return null;
-    }
-  }
-
-  async function showReader(id, name, buffer, openPen = false) {
-    state.currentFile = { id, name, buffer };
-    $('#title').textContent = name;
-    $('#home').hidden = true;
-    $('#reader').hidden = false;
-    setPen(false);
-    scrollTo(0, 0);
-
-    await MyPdfDB.upsertRecent({
-      id,
-      name,
-      lastPage: 1,
-      lastOpened: Date.now()
-    });
-    await loadHistory();
-
-    try {
-      await PdfViewer.renderAllPages(buffer, $('#pages'));
-    } catch (err) {
-      $('#pages').innerHTML = `<div class="page">${err.message || 'Gagal memaparkan PDF.'}</div>`;
-    }
-
-    if (openPen) setPen(true);
-    document.dispatchEvent(new CustomEvent('mypdf', { detail: { action: 'open', name } }));
-  }
-
-  async function openDriveFile(fileMeta, openPen) {
-    const buffer = await ensureFileBuffer(fileMeta);
-    if (!buffer) return;
-    await showReader(`drive_${fileMeta.id}`, fileMeta.name, buffer, openPen);
-  }
-
-  async function openHistoryFile(item, openPen) {
-    const stored = await MyPdfDB.getPdfFile(item.id).catch(() => null);
-    if (!stored || !stored.data) {
-      setStatus('Fail tidak ditemui dalam storan tempatan. Pilih semula daripada folder.');
-      return;
-    }
-    await showReader(item.id, item.name, stored.data, openPen);
-  }
-
-  function setPen(on) {
-    const btn = $('#reader [data-act=pen]');
-    btn.setAttribute('aria-pressed', String(on));
-    document.dispatchEvent(
-      new CustomEvent('mypdf', {
-        detail: { action: on ? 'pen' : 'pen-off', name: $('#title').textContent }
-      })
-    );
-  }
-
-  $('#folderBack').onclick = async () => {
-    if (state.folderStack.length <= 1) return;
-    state.folderStack.pop();
-    await fetchDriveFolder(currentFolderMeta().id);
-  };
-
-  $('#clearHistory').onclick = async () => {
-    await MyPdfDB.clearAllRecents();
-    await loadHistory();
-  };
-
-  $('#back').onclick = () => {
-    $('#reader').hidden = true;
-    $('#home').hidden = false;
-  };
-
-  $('#reader .bar').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-act]');
-    if (!b || !state.currentFile) return;
-    const act = b.dataset.act;
-
-    if (act === 'pen') {
-      setPen(b.getAttribute('aria-pressed') !== 'true');
-    } else if (act === 'down') {
-      triggerDownload(state.currentFile.name, state.currentFile.buffer);
-    } else if (act === 'del') {
-      await MyPdfDB.removeRecent(state.currentFile.id);
-      await loadHistory();
-      $('#back').click();
-    }
-    document.dispatchEvent(
-      new CustomEvent('mypdf', { detail: { action: act, name: state.currentFile.name } })
-    );
-  });
-
-  $('#search').oninput = drawLists;
-
-  applySavedTheme();
-  state.folderStack = [{ id: '', name: 'Folder Utama' }];
-  loadHistory();
-  fetchDriveFolder('');
-})();
+tick(); setInterval(tick, 1000);
+document.documentElement.dataset.theme = store.get('theme') || '';
+$('#theme').onclick = () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+  store.set('theme', r.dataset.theme);
+};
+$('#up').onclick = () => { path.pop(); load(); };
+$('#reload').onclick = () => load(true);
+$('#clear').onclick = guard(async () => {
+  if (!confirm('Kosongkan sejarah, salinan luar talian dan semua catatan?')) return;
+  await DB.clear(); await refresh();
+});
+$('#back').onclick = guard(async () => {
+  Viewer.stop(); say('');
+  $('#reader').hidden = true; $('#home').hidden = false;
+  await refresh();
+});
+$('.bar').onclick = guard(async e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'pen') setPen(e.target.closest('button').getAttribute('aria-pressed') !== 'true');
+  if (act === 'down') await download(current);
+  if (act === 'del' && confirm('Buang semua catatan pada fail ini?')) await Viewer.clear();
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+guard(refresh)();
+load();
